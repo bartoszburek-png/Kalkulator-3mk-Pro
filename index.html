@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3mk Kalkulator</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="apple-touch-icon" href="https://3mk.pl/favicon.ico">
+
+    <style>
+        :root { 
+            --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --primary: #2563eb; --border: #e2e8f0; --label: #64748b;
+            --net-bg: rgba(16, 185, 129, 0.1); --net-border: #10b981; --net-text: #047857;
+        }
+        [data-theme="dark"] { 
+            --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --primary: #3b82f6; --border: #334151; --label: #94a3b8;
+            --net-bg: rgba(16, 185, 129, 0.15); --net-border: #059669; --net-text: #34d399;
+        }
+        
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 15px; margin: 0; transition: background 0.3s; -webkit-tap-highlight-color: transparent; }
+        
+        .theme-toggle { position: absolute; top: 15px; right: 15px; padding: 8px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 12px; font-weight: bold; cursor: pointer; z-index: 100; }
+
+        .card { background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        h2 { font-size: 11px; margin: 0 0 12px 0; color: var(--primary); text-transform: uppercase; font-weight: 900; letter-spacing: 0.5px; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        label { display: block; font-size: 10px; font-weight: 800; color: var(--label); margin-bottom: 4px; text-transform: uppercase; }
+        
+        input, select { 
+            width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); font-size: 16px; box-sizing: border-box; outline: none; transition: border-color 0.2s;
+        }
+        input:focus { border-color: var(--primary); }
+        select { border-color: var(--primary); font-weight: bold; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%233b82f6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 16px; }
+
+        .net-box { margin-top: 10px; padding: 10px; border-radius: 8px; background: var(--net-bg); border: 1px solid var(--net-border); color: var(--net-text); text-align: center; }
+        .net-box label { color: inherit; font-size: 9px; margin-bottom: 2px; }
+        .net-box .val-small { font-size: 18px; font-weight: 900; font-family: 'Courier New', monospace; }
+
+        .res-container { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .res-box { padding: 15px; border-radius: 10px; text-align: center; border: 1px solid var(--border); background: var(--card); }
+        .bg-blue { background: var(--primary); color: white; border: none; }
+        .val { font-size: 24px; font-weight: 900; font-family: 'Courier New', monospace; }
+        .mnoznik-box { grid-column: span 2; background: rgba(37, 99, 235, 0.1); border: 1px solid var(--primary); color: var(--primary); padding: 12px; border-radius: 10px; text-align: center; font-weight: 800; font-size: 14px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">☀️ JASNY</button>
+
+    <div style="margin-top: 35px;" class="card">
+        <label>Model Sprzedaży</label>
+        <select id="channel" onchange="updateUI()">
+            <option value="Retail">Retail</option>
+            <option value="Big Retail">Big Retail</option>
+            <option value="eCOM">eCOM</option>
+            <option value="D2C">D2C</option>
+            <option value="Allegro">Allegro</option>
+        </select>
+    </div>
+
+    <div class="card">
+        <h2>Składowe TKW</h2>
+        <div class="grid">
+            <div><label>Cena zakupu (USD)</label><input type="text" inputmode="decimal" id="usd" value="1.83" oninput="calc()"></div>
+            <div><label>Kurs (PLN)</label><input type="text" inputmode="decimal" id="kurs" value="3.90" oninput="calc()"></div>
+            <div><label>Transport (PLN)</label><input type="text" inputmode="decimal" id="trans" value="1.00" oninput="calc()"></div>
+            <div><label>Cło (%)</label><input type="text" inputmode="decimal" id="clo" value="0" oninput="calc()"></div>
+            <div style="grid-column: span 2;">
+                <label>(konfekcja + opakowanie) PLN</label>
+                <input type="text" inputmode="decimal" id="konf" value="0" oninput="calc()">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Marże i Koszty</h2>
+        <div class="grid">
+            <div>
+                <label>Marża 3mk (%)</label>
+                <input type="text" inputmode="decimal" id="m3mk" oninput="calc()">
+                <div class="net-box cascade-only">
+                    <label>Wartość Netto (3mk)</label>
+                    <div class="val-small" id="outNetto3mk">0.00 zł</div>
+                </div>
+            </div>
+            <div id="box-ret">
+                <label>Marża Klienta (%)</label>
+                <input type="text" inputmode="decimal" id="mRet" oninput="calc()">
+                <div class="net-box cascade-only">
+                    <label id="label-net-dynamic">Wartość Netto (Retail)</label>
+                    <div class="val-small" id="outNettoRet">0.00 zł</div>
+                </div>
+            </div>
+            <div id="box-ads" class="hidden">
+                <label id="label-ads">Koszt Promocji (%)</label>
+                <input type="text" inputmode="decimal" id="mAds" oninput="calc()">
+            </div>
+        </div>
+    </div>
+
+    <div class="res-container">
+        <div class="res-box">
+            <label>TKW (PLN)</label>
+            <div class="val" id="resTKW">0.00</div>
+        </div>
+        <div class="res-box bg-blue">
+            <label style="color:white">SRP BRUTTO</label>
+            <div class="val" id="resSRP">0.00</div>
+        </div>
+        <div class="mnoznik-box" id="resMnoznik">Mnożnik: 0.00</div>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const body = document.body;
+            const btn = document.getElementById('themeBtn');
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.setAttribute('data-theme', 'light');
+                btn.innerText = '🌙 CIEMNY';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                btn.innerText = '☀️ JASNY';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        if (localStorage.getItem('theme') === 'light') {
+            document.body.setAttribute('data-theme', 'light');
+            document.getElementById('themeBtn').innerText = '🌙 CIEMNY';
+        }
+
+        function exRound(val) {
+            return Math.round((val + Number.EPSILON) * 100) / 100;
+        }
+
+        function updateUI() {
+            const ch = document.getElementById('channel').value;
+            const bRet = document.getElementById('box-ret');
+            const bAds = document.getElementById('box-ads');
+            const lAds = document.getElementById('label-ads');
+            const lNetDynamic = document.getElementById('label-net-dynamic');
+            const cascadeBoxes = document.querySelectorAll('.cascade-only');
+
+            if (ch === "D2C" || ch === "Allegro") {
+                bRet.classList.add('hidden');
+                bAds.classList.remove('hidden');
+                lAds.innerText = ch === "Allegro" ? "Prowizja + Ads (%)" : "Koszt Promocji (%)";
+                cascadeBoxes.forEach(el => el.classList.add('hidden'));
+                setValues(75.5, 0, 40);
+            } else {
+                bRet.classList.remove('hidden');
+                bAds.classList.add('hidden');
+                cascadeBoxes.forEach(el => el.classList.remove('hidden'));
+                lNetDynamic.innerText = "Wartość Netto (" + ch + ")";
+                if (ch === "Retail") setValues(30, 50, 0);
+                else setValues(40, 30, 0);
+            }
+            calc();
+        }
+
+        function setValues(m3, r, a) {
+            document.getElementById('m3mk').value = m3;
+            document.getElementById('mRet').value = r;
+            document.getElementById('mAds').value = a;
+        }
+
+        function calc() {
+            const parseVal = (id) => {
+                let v = document.getElementById(id).value.replace(',', '.');
+                return parseFloat(v) || 0;
+            };
+
+            const usd = parseVal('usd');
+            const kurs = parseVal('kurs');
+            const trans = parseVal('trans');
+            const clo = parseVal('clo') / 100;
+            const konf = parseVal('konf');
+            const m3mk = parseVal('m3mk') / 100;
+            const mRet = parseVal('mRet') / 100;
+            const mAds = parseVal('mAds') / 100;
+            const ch = document.getElementById('channel').value;
+
+            let tkw = (usd * kurs + trans) * (1 + clo) + konf;
+            let netto3mk = m3mk >= 1 ? 0 : tkw / (1 - m3mk);
+            let cenaNettoRetail = 0;
+            let srpBrutto = 0;
+
+            if (ch === "D2C" || ch === "Allegro") {
+                let kwotaAds = netto3mk * mAds;
+                srpBrutto = (netto3mk * 1.23) + kwotaAds;
+            } else {
+                cenaNettoRetail = mRet >= 1 ? 0 : netto3mk / (1 - mRet);
+                srpBrutto = cenaNettoRetail * 1.23;
+            }
+
+            document.getElementById('resTKW').innerText = exRound(tkw).toFixed(2);
+            document.getElementById('resSRP').innerText = exRound(srpBrutto).toFixed(2);
+            document.getElementById('resMnoznik').innerHTML = `Mnożnik: <b>${(usd > 0 ? (srpBrutto / usd) : 0).toFixed(4)}</b>`;
+            document.getElementById('outNetto3mk').innerText = exRound(netto3mk).toFixed(2) + " zł";
+            document.getElementById('outNettoRet').innerText = exRound(cenaNettoRetail).toFixed(2) + " zł";
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
